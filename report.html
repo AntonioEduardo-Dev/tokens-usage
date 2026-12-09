@@ -3,412 +3,300 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Relatório por modelo — terminal</title>
+  <title>Relatório por modelo — opencode</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0a0a0a;
-      --surface: #121212;
-      --fg: #e0e0e0;
-      --muted: #6b6b6b;
-      --accent: #00ff00;
-      --warn: #ffbf00;
-      --danger: #ff4d4d;
-      --line: #3a3a3a;
-      --border: #252525;
-      --radius: 0px;
-      --font-mono: "Fira Code", "Anonymous Pro", "Courier New", monospace;
+      --bg: #0a0a0a; --surface: #121212; --fg: #e0e0e0; --muted: #6b6b6b;
+      --accent: #00ff00; --warn: #ffcc00; --danger: #ff5c5c; --line: #3a3a3a; --border: #252525;
+      --font-mono: "Fira Code", "Courier New", monospace;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--fg);
-      font-family: var(--font-mono), monospace;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .wrap { max-width: 1160px; margin: 0 auto; padding: 20px; }
-
-    header { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; justify-content: space-between; }
-    header h1 { font-size: 24px; font-weight: 400; letter-spacing: -.02em; margin: 0; }
-    header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; max-width: 52ch; }
-    .back { font-size: 12px; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-    .back:hover { text-decoration: underline; }
-
-    /* filtros */
-    .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-    .filters select, .filters input {
-      font-family: var(--font-mono); font-size: 12px; padding: 6px 10px;
-      background: var(--border); border: 1px solid var(--line);
-      color: var(--fg); border-radius: 0; min-width: 150px;
-    }
-    .filters input { flex: 1; min-width: 200px; }
-    .filters select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 8' fill='none' stroke='%236b6b6b'%3E%3Cpath d='M2 2l5 5 5-5'%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px top 50%; padding-right: 28px; }
-    .filters select:focus, .filters input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-    /* resumo executivo */
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 20px; font: 12px var(--font-mono); }
+    .tabs a { padding: 8px 14px; color: var(--muted); text-decoration: none; border: 1px solid transparent; border-bottom: 0; }
+    .tabs a:hover { color: var(--fg); }
+    .tabs a[aria-current] { color: var(--accent); border-color: var(--line); background: var(--surface); margin-bottom: -1px; }
+    header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
+    h1 { font: 400 28px/1.2 var(--font-mono); letter-spacing: -.02em; margin: 0; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; max-width: 60ch; }
+    .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .filters select, .filters input { font: 12px var(--font-mono); padding: 7px 10px; background: var(--border); border: 1px solid var(--line); color: var(--fg); min-width: 140px; }
+    .filters input { min-width: 200px; flex: 1; }
+    .btn { font: 500 12px/1 var(--font-mono); color: var(--fg); background: var(--border); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+    .btn:hover { background: var(--accent); color: #000; }
+    .btn.primary { border-color: var(--accent); color: var(--accent); }
+    .btn.primary:hover { color: #000; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .status { font: 11px var(--font-mono); color: var(--muted); }
+    .status.error { color: var(--danger); }
     .exec { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
-    .exec .cell { background: var(--surface); border: 1px solid var(--line); padding: 12px 14px; }
-    .exec .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing:.08em; margin-bottom: 4px; }
-    .exec .value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 500; }
-
-    /* botoes */
-    .refresh { font: 500 13px/1 var(--font-mono); color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s ease; }
-    .refresh:hover { background: var(--accent); color: #000; }
-    .refresh:active { background: #00cc00; }
-    .refresh:disabled { opacity: .4; cursor: not-allowed; }
-    .refresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .refresh svg { width: 14px; height: 14px; }
-    .refresh.busy svg { animation: spin .9s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .status { font-size: 11px; color: var(--muted); margin-left: 8px; }
-
-    /* cards */
+    .exec > div { background: var(--surface); border: 1px solid var(--line); padding: 12px 14px; }
+    .exec .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+    .exec .value { font: 500 18px var(--font-mono); font-variant-numeric: tabular-nums; }
     .card { background: var(--surface); border: 1px solid var(--line); margin-bottom: 18px; padding: 16px 20px; }
-    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; }
-
-    /* tabela */
-    .table-shell { overflow-x: auto; margin-bottom: 10px; }
+    .card h2 { margin: 0 0 12px; font: 500 13px var(--font-mono); color: var(--accent); text-transform: uppercase; letter-spacing: .08em; }
+    .card .filters { margin-bottom: 12px; }
+    .table-shell { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     caption { text-align: left; font-size: 11px; color: var(--muted); padding: 0 0 6px; }
-    thead th { color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing:.08em; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; cursor: pointer; user-select: none; }
-    thead th:hover { color: var(--fg); }
-    thead th.asc:after { content: " ▼"; color: var(--accent); font-size: .6em; }
-    thead th.desc:after { content: " ▲"; color: var(--accent); font-size: .6em; }
-    thead th:first-child { padding-left: 0; }
-    thead th.num { text-align: right; cursor: pointer; }
-    tbody td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    thead th { font: 500 10px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
+    thead th[data-key] { cursor: pointer; user-select: none; }
+    thead th[data-key]:hover { color: var(--fg); }
+    thead th.asc::after { content: " ▲"; color: var(--accent); }
+    thead th.desc::after { content: " ▼"; color: var(--accent); }
+    th:first-child, td:first-child { padding-left: 0 !important; }
+    th.num, td.num { text-align: right; }
+    tbody td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
     tbody tr:hover { background: rgba(0,255,0,.04); }
-    tbody td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    tbody td.model { color: var(--fg); font-weight: 500; }
-
-    .badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 0; font-weight: 500; }
-    .badge.cheap { color: #000; background: var(--accent); }
-    .badge.med { color: #000; background: var(--warn); }
-    .badge.exp { color: #fff; background: var(--danger); }
-
-    .bar-wrap { position: relative; height: 9px; background: var(--border); width: 100%; }
-    .bar { height: 100%; background: var(--accent); opacity: .65; }
-
-    /* tiers */
-    .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
-    .tier-col { background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; }
-    .tier-col h3 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing:.06em; }
+    td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .prov { font-size: 10px; color: var(--accent); border: 1px solid var(--line); padding: 0 5px; margin-right: 6px; }
+    .badge { display: inline-block; font-size: 10px; padding: 1px 6px; font-weight: 600; color: #000; }
+    .badge.leve { background: var(--accent); }
+    .badge.medio { background: var(--warn); }
+    .badge.pesado { background: var(--danger); }
+    .badge.nd { background: var(--line); color: var(--fg); }
+    .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .tier-col { border: 1px solid var(--line); padding: 10px 12px; }
+    .tier-col h3 { margin: 0 0 8px; font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
     .tier-col ul { list-style: none; margin: 0; padding: 0; font-size: 12px; }
-    .tier-col li { margin: 0 0 5px; color: var(--fg); }
-
-    footer.note { margin-top: 18px; font-size: 11px; color: var(--muted); line-height: 1.5; }
-    footer.note code { font-size: 11px; background: var(--surface); color: var(--accent); padding: 2px 6px; border-radius: 0; }
-
-    .empty { padding: 40px 0; text-align: center; color: var(--muted); font-size: 14px; }
-
-    @media (max-width: 700px) {
-      .wrap { padding: 16px 12px; }
-      .exec { grid-template-columns: 1fr; }
-      .filters { gap: 6px; }
-      .filters input { min-width: 150px; }
-    }
+    .tier-col li { margin: 0 0 6px; }
+    .tier-col li small { color: var(--muted); font-family: var(--font-mono); }
+    #advice { margin-top: 12px; font-size: 12px; color: var(--muted); }
+    footer.note { margin-top: 18px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+    table.nocost .c-cost { display: none; }
+    .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+    @media (max-width: 760px) { .wrap { padding: 16px 12px; } .exec { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <header>
-      <div>
-        <h1>Relatório por modelo</h1>
-        <p>Quais modelos consomem mais/menos por chamada — análise para decidir o que usar dentro do seu limite semanal/diário.</p>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button id="btnRefresh" class="refresh" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-            <path d="M21 3v6h-6"></path>
-          </svg>
-          <span id="btnLabel">Atualizar</span>
-        </button>
-        <a href="/" class="back">← Voltar ao painel</a>
-        <span id="status" class="status"></span>
-      </div>
-    </header>
-
-    <!-- resumo executivo -->
-    <div class="exec" id="exec" style="display:none">
-      <div class="cell"><div class="label">Modelos analisados</div><div class="value" id="sumModels">0</div></div>
-      <div class="cell"><div class="label">Sessões totais</div><div class="value" id="sumSessions">0</div></div>
-      <div class="cell"><div class="label">Tokens totais</div><div class="value" id="sumTokens">0</div></div>
-      <div class="cell"><div class="label">Custo total</div><div class="value" id="sumCost">0</div></div>
-      <div class="cell"><div class="label">Custo médio/1k tok</div><div class="value" id="sumAvg">0</div></div>
+<main class="wrap">
+  <nav class="tabs" aria-label="Telas"><a href="/">Limites</a><a href="/diario">Diário</a><a href="/modelos" aria-current="page">Modelos</a></nav>
+  <header>
+    <div>
+      <h1>Relatório por modelo</h1>
+      <p>Quais modelos gastam mais do seu limite por chamada. Use para escolher o que rodar dentro da sessão de 5h e da semana.</p>
     </div>
-
-    <!-- tabela -->
-    <div class="card">
-      <h2>Detalhe por modelo</h2>
-      <div class="filters">
-        <input id="filterSearch" type="search" placeholder="Buscar modelo…" aria-label="Buscar modelo">
-        <select id="filterTier" aria-label="Filtrar por tier">
-          <option value="">Todos os tiers</option>
-          <option value="cheap">Usar (barato)</option>
-          <option value="med">Uso moderado</option>
-          <option value="exp">Evitar (caro)</option>
-        </select>
-        <button id="btnExport" class="refresh" type="button">Exportar CSV</button>
-      </div>
-      <div class="table-shell">
-        <table>
-          <caption id="caption">Carregando…</caption>
-          <thead>
-            <tr>
-              <th scope="col" data-key="name">Modelo <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="sessions" class="num">Sessões <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="inputTokens" class="num">Input <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="outputTokens" class="num">Saída <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="cacheTokens" class="num">Cache <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="totalTokens" class="num">Total <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="cost" class="num">Custo <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="costPer1kTokens" class="num">Custo / 1k tok <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="avgCostPerSession" class="num">Custo / sessão <span class="sort-indicator"></span></th>
-              <th scope="col" data-key="outputRatio" class="num">Saída/Entrada <span class="sort-indicator"></span></th>
-              <th scope="col">Tier</th>
-            </tr>
-          </thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
+    <div class="filters">
+      <select id="period" aria-label="Período">
+        <option value="7">7 dias</option>
+        <option value="30" selected>30 dias</option>
+        <option value="90">90 dias</option>
+        <option value="3650">Tudo</option>
+      </select>
+      <button id="btnRefresh" class="btn primary" type="button">Atualizar</button>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
     </div>
+  </header>
 
-    <!-- tiers recomendacao -->
-    <div class="card">
-      <h2>Recomendação de uso</h2>
-      <div class="tiers" id="tiers"></div>
-      <div id="advice" style="margin-top:10px;font-size:12px;color:var(--muted);"></div>
+  <section class="exec" aria-label="Resumo">
+    <div><div class="label">Modelos</div><div class="value" id="sumModels">—</div></div>
+    <div><div class="label">Requisições</div><div class="value" id="sumReq">—</div></div>
+    <div><div class="label">Tokens</div><div class="value" id="sumTokens">—</div></div>
+    <div><div class="label">Tokens/req. médio</div><div class="value" id="sumAvg">—</div></div>
+    <div><div class="label">Custo</div><div class="value" id="sumCost">—</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Detalhe por modelo</h2>
+    <div class="filters">
+      <input id="filterSearch" type="search" placeholder="Buscar modelo ou provedor…" aria-label="Buscar modelo">
+      <select id="filterProvider" aria-label="Filtrar por provedor"><option value="">Todos os provedores</option></select>
+      <select id="filterTier" aria-label="Filtrar por peso">
+        <option value="">Todos os pesos</option>
+        <option value="leve">Leve</option>
+        <option value="medio">Médio</option>
+        <option value="pesado">Pesado</option>
+      </select>
+      <button id="btnExport" class="btn" type="button">Exportar CSV</button>
     </div>
+    <div class="table-shell">
+      <table>
+        <caption id="caption">Carregando…</caption>
+        <thead>
+          <tr>
+            <th scope="col" data-key="name">Modelo</th>
+            <th scope="col" data-key="requests" class="num desc">Req.</th>
+            <th scope="col" data-key="sessions" class="num">Sessões</th>
+            <th scope="col" data-key="inputTokens" class="num">Entrada</th>
+            <th scope="col" data-key="outputTokens" class="num">Saída</th>
+            <th scope="col" data-key="cacheReadTokens" class="num">Cache lido</th>
+            <th scope="col" data-key="totalTokens" class="num">Total</th>
+            <th scope="col" data-key="tokensPerRequest" class="num">Tokens/req.</th>
+            <th scope="col" data-key="cacheHitRatio" class="num" title="Parte do contexto servida do cache">Cache hit</th>
+            <th scope="col" data-key="requestsPerSessionLimit" class="num" title="Quantas requisições deste modelo cabem no limite da sessão">Cabem na sessão</th>
+            <th scope="col" data-key="cost" class="num c-cost">Custo</th>
+            <th scope="col">Peso</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
 
-    <footer class="note">
-      Fonte: <code>ccusage session --json</code>. O ccusage não expõe contagem de requests; o "custo / sessão" é o proxy de consumo por chamada.<br>
-      <strong>Como ler:</strong> menor <code>custo / 1k tok</code> e <code>custo / sessão</code> = modelo mais barato. Use os <span style="color:var(--accent)">baratos</span> para volume e reserve os <span style="color:var(--danger)">caros</span> para tarefas complexas, mantendo-se dentro do limite semanal/diário.
-    </footer>
-  </main>
+  <section class="card">
+    <h2>Recomendação de uso</h2>
+    <div class="tiers" id="tiers"></div>
+    <div id="advice"></div>
+  </section>
 
-  <script>
-    const nf = new Intl.NumberFormat('pt-BR');
-    const cf = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
-    const c4 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+  <footer class="note" id="note"></footer>
+</main>
 
-    const $ = (id) => document.getElementById(id);
-    const tbody = $('tbody');
-    const btn = $('btnRefresh');
-    const btnLabel = $('btnLabel');
-    const statusEl = $('status');
-    const exec = $('exec');
-    const tiersEl = $('tiers');
-    const adviceEl = $('advice');
-    const caption = $('caption');
+<script>
+  const $ = (id) => document.getElementById(id);
+  const nf = new Intl.NumberFormat('pt-BR');
+  const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
+  const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+  const pctf = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    let models = [];
-    let sortKey = 'costPer1kTokens';
-    let sortDir = 'asc';
-    let searchVal = '';
-    let tierVal = '';
+  // Peso = tokens do limite consumidos por chamada.
+  const TIERS = { leve: 'Leve', medio: 'Médio', pesado: 'Pesado', nd: 'Sem dados' };
+  const TIER_COLOR = { leve: 'var(--accent)', medio: 'var(--warn)', pesado: 'var(--danger)' };
+  function tierOf(m) {
+    if (!m.totalTokens) return 'nd';
+    if (m.tokensPerRequest < 4000) return 'leve';
+    if (m.tokensPerRequest < 10000) return 'medio';
+    return 'pesado';
+  }
 
-    function escHtml(s) {
-      const div = document.createElement('div');
-      div.textContent = s;
-      return div.innerHTML;
-    }
+  let report = { models: [] };
+  let sortKey = 'requests';
+  let sortDir = 'desc';
 
-    function tierOf(costPer1k) {
-      if (costPer1k < 0.001) return 'cheap';
-      if (costPer1k < 0.01) return 'med';
-      return 'exp';
-    }
+  function filtered() {
+    const q = $('filterSearch').value.trim().toLowerCase();
+    const prov = $('filterProvider').value;
+    const tier = $('filterTier').value;
+    return report.models.filter((m) => (!q || m.name.toLowerCase().includes(q)) && (!prov || m.provider === prov) && (!tier || tierOf(m) === tier));
+  }
 
-    function labelOf(tier) {
-      if (tier === 'cheap') return 'Usar';
-      if (tier === 'med') return 'Uso moderado';
-      return 'Evitar';
-    }
-
-    function colorOf(tier) {
-      if (tier === 'cheap') return 'var(--accent)';
-      if (tier === 'med') return 'var(--warn)';
-      return 'var(--danger)';
-    }
-
-    function render() {
-      // filtros
-      let filtered = models.filter(m => {
-        const sm = m.name.toLowerCase();
-        const matchSearch = !searchVal || sm.includes(searchVal);
-        const matchTier = !tierVal || tierOf(m.costPer1kTokens) === tierVal;
-        return matchSearch && matchTier;
-      });
-
-      // ordenacao
-      filtered.sort((a, b) => {
-        const av = a[sortKey]; const bv = b[sortKey];
-        if (typeof av === 'string') return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
-        return sortDir === 'asc' ? av - bv : bv - av;
-      });
-
-      // exec
-      const modelsCount = filtered.length;
-      const sessions = filtered.reduce((a,m)=>a+m.sessions,0);
-      const tokens = filtered.reduce((a,m)=>a+m.totalTokens,0);
-      const cost = filtered.reduce((a,m)=>a+m.cost,0);
-      const avg = tokens ? cost/tokens*1000 : 0;
-
-      $('sumModels').textContent = nf.format(modelsCount);
-      $('sumSessions').textContent = nf.format(sessions);
-      $('sumTokens').textContent = nf.format(tokens);
-      $('sumCost').textContent = cf.format(cost);
-      $('sumAvg').textContent = c4.format(avg);
-      exec.style.display = modelsCount ? 'grid' : 'none';
-
-      // tabela
-      if (!filtered.length) {
-        caption.textContent = 'Sem modelos correspondentes';
-        tbody.innerHTML = '<tr><td colspan="11" class="empty">Nenhum registro corresponde aos filtros.</td></tr>';
-        tiersEl.innerHTML = '';
-        adviceEl.textContent = '';
-        return;
-      }
-
-      caption.textContent = `${filtered.length} ${filtered.length === 1 ? 'modelo' : 'modelos'} — ordenado por ${sortKey} ${sortDir === 'asc' ? 'crescente' : 'decrescente'}`;
-
-      const maxTokens = Math.max(1, ...filtered.map(m=>m.totalTokens));
-      const maxCost = Math.max(1, ...filtered.map(m=>m.cost));
-
-      tbody.innerHTML = '';
-      const tiers = { cheap:[], med:[], exp:[] };
-
-      for (const m of filtered) {
-        const t = tierOf(m.costPer1kTokens);
-        tiers[t].push(m);
-        const cache = m.cacheReadTokens + m.cacheCreationTokens;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="model">${escHtml(m.name)}</td>
-          <td class="num">${nf.format(m.sessions)}</td>
-          <td class="num">${nf.format(m.inputTokens)}</td>
-          <td class="num">${nf.format(m.outputTokens)}</td>
-          <td class="num">${nf.format(cache)}</td>
-          <td class="num">${nf.format(m.totalTokens)}</td>
-          <td class="num">${cf.format(m.cost)}</td>
-          <td class="num">${c4.format(m.costPer1kTokens)}</td>
-          <td class="num">${cf.format(m.avgCostPerSession)}</td>
-          <td class="num">${m.outputRatio.toFixed(3)}</td>
-          <td><span class="badge ${t}">${labelOf(t)}</span></td>
-        `;
-        tbody.appendChild(tr);
-      }
-
-      // tiers
-      const tierLabels = { cheap:'USAR — barato', med:'USO MODERADO', exp:'EVITAR — caro' };
-      tiersEl.innerHTML = Object.keys(tiers).map(key => {
-        const arr = tiers[key];
-        if (!arr.length) return '';
-        return `<div class="tier-col">
-          <h3 style="color:${colorOf(key)}">${tierLabels[key]} (${arr.length})</h3>
-          <ul>${arr.map(m => `<li class="${key}">${escHtml(m.name)} — ${cf.format(m.avgCostPerSession)}/sessão · ${c4.format(m.costPer1kTokens)}/1k tok</li>`).join('')}</ul>
-        </div>`;
-      }).join('');
-
-      // advice
-      const cheapCount = tiers.cheap.length;
-      const expCount = tiers.exp.length;
-      adviceEl.textContent = `${cheapCount} modelo(s) barato(s) disponível(is) para volume; ${expCount} modelo(s) caro(s) — reserve para tarefas complexas.`;
-    }
-
-    async function update() {
-      btn.disabled = true;
-      btn.classList.add('busy');
-      btnLabel.textContent = 'Calculando';
-      statusEl.textContent = 'Rodando ccusage session…';
-      try {
-        const res = await fetch('/api/ccusage-models', { method: 'POST' });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-        models = Array.isArray(body) ? body : [];
-        sessionStorage.setItem('ccusageModels', JSON.stringify(models));
-        render();
-        statusEl.textContent = `${models.length} modelo(s) analisado(s)`;
-      } catch (err) {
-        const cached = sessionStorage.getItem('ccusageModels');
-        if (cached) {
-          try {
-            models = JSON.parse(cached);
-            render();
-            statusEl.textContent = 'Dados da sessão (offline)';
-          } catch (_) {
-            statusEl.textContent = 'Falha: ' + err.message;
-          }
-        } else {
-          statusEl.textContent = 'Falha: ' + err.message;
-        }
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('busy');
-        btnLabel.textContent = 'Atualizar';
-      }
-    }
-
-    // filtros
-    $('filterSearch').addEventListener('input', () => { searchVal = $('filterSearch').value.toLowerCase(); render(); });
-    $('filterTier').addEventListener('change', () => { tierVal = $('filterTier').value; render(); });
-
-    // ordenacao por cabecalho
-    document.querySelectorAll('thead th[data-key]').forEach(th => {
-      th.addEventListener('click', () => {
-        const key = th.dataset.key;
-        if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-        else { sortKey = key; sortDir = 'desc'; }
-        document.querySelectorAll('thead th').forEach(t => t.classList.remove('asc','desc'));
-        th.classList.add(sortDir);
-        render();
-      });
+  function render() {
+    const rows = filtered().sort((a, b) => {
+      const av = a[sortKey] ?? -1, bv = b[sortKey] ?? -1;
+      const c = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+      return sortDir === 'asc' ? c : -c;
     });
+    const sum = (k) => rows.reduce((a, m) => a + m[k], 0);
+    const req = sum('requests'), tok = sum('totalTokens');
+    $('sumModels').textContent = nf.format(rows.length);
+    $('sumReq').textContent = nf.format(req);
+    $('sumTokens').textContent = compact.format(tok);
+    $('sumAvg').textContent = req ? compact.format(tok / req) : '—';
+    $('sumCost').textContent = usd.format(sum('cost'));
 
-    // export csv
-    $('btnExport').addEventListener('click', () => {
-      let filtered = models.filter(m => {
-        const sm = m.name.toLowerCase();
-        const matchSearch = !searchVal || sm.includes(searchVal);
-        const matchTier = !tierVal || tierOf(m.costPer1kTokens) === tierVal;
-        return matchSearch && matchTier;
-      });
-      const headers = ['Modelo','Sessoes','Input','Saida','Cache','Total Tokens','Custo','Custo/1k Tok','Custo/Sessao','Saida/Entrada','Tier'];
-      const rows = [headers.join(',')].concat(filtered.map(m => {
-        const cache = m.cacheReadTokens + m.cacheCreationTokens;
-        const t = tierOf(m.costPer1kTokens);
-        return [m.name, m.sessions, m.inputTokens, m.outputTokens, cache, m.totalTokens, m.cost, m.costPer1kTokens, m.avgCostPerSession, m.outputRatio.toFixed(3), labelOf(t)].join(',');
-      }));
-      const blob = new Blob([rows.join('\n')], {type:'text/csv;charset=utf-8;'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'relatorio-modelos.csv'; a.click();
-      URL.revokeObjectURL(url);
-    });
+    if (!rows.length) {
+      $('caption').textContent = 'Sem modelos correspondentes';
+      $('tbody').innerHTML = '<tr><td colspan="12" class="empty">Nenhum modelo no período/filtros.</td></tr>';
+      $('tiers').innerHTML = '';
+      $('advice').textContent = '';
+      return;
+    }
+    $('tbody').closest('table').classList.toggle('nocost', sum('cost') === 0);
+    $('caption').textContent = `${rows.length} ${rows.length === 1 ? 'modelo' : 'modelos'}${sum('cost') === 0 ? ' · coluna de custo oculta (tudo US$ 0)' : ''}`;
+    $('tbody').innerHTML = rows.map((m) => {
+      const t = tierOf(m);
+      return `<tr>
+        <td><span class="prov">${esc(m.provider)}</span>${esc(m.model)}</td>
+        <td class="num">${nf.format(m.requests)}</td>
+        <td class="num">${nf.format(m.sessions)}</td>
+        <td class="num">${compact.format(m.inputTokens)}</td>
+        <td class="num">${compact.format(m.outputTokens)}</td>
+        <td class="num">${compact.format(m.cacheReadTokens)}</td>
+        <td class="num">${compact.format(m.totalTokens)}</td>
+        <td class="num">${compact.format(m.tokensPerRequest)}</td>
+        <td class="num">${pctf.format(m.cacheHitRatio)}</td>
+        <td class="num">${m.requestsPerSessionLimit && m.totalTokens ? nf.format(Math.floor(m.requestsPerSessionLimit)) : '—'}</td>
+        <td class="num c-cost">${usd.format(m.cost)}</td>
+        <td><span class="badge ${t}">${TIERS[t]}</span></td>
+      </tr>`;
+    }).join('');
 
-    btn.addEventListener('click', update);
+    // recomendação: só modelos com volume mínimo, para não recomendar com base em 1 chamada
+    const solid = rows.filter((m) => m.requests >= 10 && m.totalTokens);
+    const groups = { leve: [], medio: [], pesado: [] };
+    solid.forEach((m) => groups[tierOf(m)].push(m));
+    const label = { leve: 'Use para volume — leve', medio: 'Uso moderado', pesado: 'Reserve — pesado' };
+    $('tiers').innerHTML = Object.entries(groups).filter(([, a]) => a.length).map(([k, a]) => `<div class="tier-col">
+      <h3 style="color:${TIER_COLOR[k]}">${label[k]} (${a.length})</h3>
+      <ul>${a.sort((x, y) => x.tokensPerRequest - y.tokensPerRequest).map((m) => `<li>${esc(m.name)}<br><small>${compact.format(m.tokensPerRequest)}/req.${m.requestsPerSessionLimit ? ` · ~${nf.format(Math.floor(m.requestsPerSessionLimit))} req. por sessão` : ''} · cache ${pctf.format(m.cacheHitRatio)}</small></li>`).join('')}</ul>
+    </div>`).join('') || '<p class="status">Poucos dados (mínimo de 10 requisições por modelo).</p>';
 
-    // init
-    const cached = sessionStorage.getItem('ccusageModels');
-    if (cached) {
-      try {
-        models = JSON.parse(cached);
-        render();
-        statusEl.textContent = `${models.length} modelo(s) da sessão`;
-      } catch (_) { update(); }
-    } else { update(); }
-  </script>
+    const best = [...solid].sort((a, b) => a.tokensPerRequest - b.tokensPerRequest)[0];
+    const worst = [...solid].sort((a, b) => b.tokensPerRequest - a.tokensPerRequest)[0];
+    $('advice').textContent = best && worst && best !== worst
+      ? `Mais econômico: ${best.name} (${compact.format(best.tokensPerRequest)}/req.). Mais pesado: ${worst.name} (${compact.format(worst.tokensPerRequest)}/req., ${(worst.tokensPerRequest / best.tokensPerRequest).toFixed(1)}× mais). Tokens/req. depende também do tamanho do contexto da tarefa, não só do modelo.`
+      : '';
+  }
+
+  function fillProviders() {
+    const sel = $('filterProvider');
+    const cur = sel.value;
+    const provs = [...new Set(report.models.map((m) => m.provider))].sort();
+    sel.innerHTML = '<option value="">Todos os provedores</option>' + provs.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    sel.value = provs.includes(cur) ? cur : '';
+  }
+
+  let busy = false;
+  async function load() {
+    if (busy) return;
+    busy = true;
+    $('btnRefresh').disabled = true;
+    $('status').className = 'status';
+    $('status').textContent = 'lendo banco do opencode…';
+    try {
+      const res = await fetch(`/api/opencode/models?days=${$('period').value}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      report = body;
+      fillProviders();
+      render();
+      const lim = report.sessionLimit ? `"Cabem na sessão" usa o limite de sessão de ${compact.format(report.sessionLimit)} tokens (${report.sessionHours}h).` : 'Configure um limite de sessão em tokens na tela Limites para ver "Cabem na sessão".';
+      $('note').textContent = `Peso: leve < 4 mil tokens/req., médio < 10 mil, pesado ≥ 10 mil. Tokens = entrada + saída + raciocínio + escrita de cache (${report.includeCacheRead ? 'inclui' : 'não inclui'} cache lido). ${lim}`;
+      $('status').textContent = `atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (e) {
+      $('tbody').innerHTML = `<tr><td colspan="12" class="empty">${esc('Falha ao ler o banco do opencode: ' + e.message)}</td></tr>`;
+      $('status').className = 'status error';
+      $('status').textContent = 'falhou';
+    } finally {
+      busy = false;
+      $('btnRefresh').disabled = false;
+    }
+  }
+
+  document.querySelector('thead').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-key]');
+    if (!th) return;
+    if (sortKey === th.dataset.key) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+    else { sortKey = th.dataset.key; sortDir = 'desc'; }
+    document.querySelectorAll('thead th').forEach((t) => t.classList.remove('asc', 'desc'));
+    th.classList.add(sortDir);
+    render();
+  });
+
+  $('btnExport').addEventListener('click', () => {
+    const cols = ['name', 'requests', 'sessions', 'inputTokens', 'outputTokens', 'cacheReadTokens', 'totalTokens', 'tokensPerRequest', 'cacheHitRatio', 'requestsPerSessionLimit', 'cost'];
+    const csvCell = (v) => (typeof v === 'string' ? `"${v.replace(/"/g, '""')}"` : v ?? '');
+    const lines = [[...cols, 'peso'].join(',')].concat(filtered().map((m) => [...cols.map((c) => csvCell(m[c])), TIERS[tierOf(m)]].join(',')));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = `opencode-modelos-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $('filterSearch').addEventListener('input', render);
+  $('filterProvider').addEventListener('change', render);
+  $('filterTier').addEventListener('change', render);
+  $('period').addEventListener('change', load);
+  $('btnRefresh').addEventListener('click', load);
+  load();
+</script>
 </body>
 </html>

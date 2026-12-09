@@ -3,410 +3,261 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Consumo diário — terminal</title>
+  <title>Consumo diário — opencode</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0a0a0a;
-      --surface: #121212;
-      --fg: #e0e0e0;
-      --muted: #6b6b6b;
-      --accent: #00ff00;
-      --accent-dim: rgba(0,255,0,.14);
-      --line: #3a3a3a;
-      --border: #252525;
-      --radius: 0px;
-      --font-mono: "Fira Code", "Anonymous Pro", "Courier New", monospace;
-      --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --bg: #0a0a0a; --surface: #121212; --fg: #e0e0e0; --muted: #6b6b6b;
+      --accent: #00ff00; --danger: #ff5c5c; --line: #3a3a3a; --border: #252525;
+      --font-mono: "Fira Code", "Courier New", monospace;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--fg);
-      font-family: var(--font-body);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 20px; }
-
-    /* header */
-    header { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
-    .title-block h1 { font-family: var(--font-mono); font-size: 28px; font-weight: 400; letter-spacing: -.02em; margin: 0; }
-    .title-block p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-
-    /* filtros */
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 20px; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 20px; font: 12px var(--font-mono); }
+    .tabs a { padding: 8px 14px; color: var(--muted); text-decoration: none; border: 1px solid transparent; border-bottom: 0; }
+    .tabs a:hover { color: var(--fg); }
+    .tabs a[aria-current] { color: var(--accent); border-color: var(--line); background: var(--surface); margin-bottom: -1px; }
+    header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
+    h1 { font: 400 28px/1.2 var(--font-mono); letter-spacing: -.02em; margin: 0; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
     .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .filters select, .filters input {
-      font-family: var(--font-mono); font-size: 12px; padding: 6px 10px;
-      background: var(--border); border: 1px solid var(--line);
-      color: var(--fg); border-radius: 0; min-width: 150px;
-    }
-    .filters input { flex: 1; min-width: 220px; }
-    .filters select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 8' fill='none' stroke='%236b6b6b'%3E%3Cpath d='M2 2l5 5 5-5'%3E%3C/path%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px top 50%; padding-right: 28px; }
-    .filters select:focus, .filters input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-    .refresh { font: 500 13px/1 var(--font-mono); color: #fff; background: var(--ink); border: 1px solid var(--ink); border-radius: 0; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s ease; }
-    .refresh:hover { background: var(--accent); color: #000; }
-    .refresh:active { background: #00cc00; }
-    .refresh:disabled { opacity: .4; cursor: not-allowed; }
-    .refresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .refresh svg { width: 14px; height: 14px; }
-    .refresh.busy svg { animation: spin .9s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .status { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-
-    /* summary */
-    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); }
-    .summary .cell { display: flex; flex-direction: column; }
+    .filters select, .filters input { font: 12px var(--font-mono); padding: 7px 10px; background: var(--border); border: 1px solid var(--line); color: var(--fg); min-width: 140px; }
+    .filters input { min-width: 200px; }
+    .btn { font: 500 12px/1 var(--font-mono); color: var(--fg); background: var(--border); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+    .btn:hover { background: var(--accent); color: #000; }
+    .btn.primary { border-color: var(--accent); color: var(--accent); }
+    .btn.primary:hover { color: #000; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .status { font: 11px var(--font-mono); color: var(--muted); }
+    .status.error { color: var(--danger); }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); }
     .summary .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
-    .summary .value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 500; }
-
-    /* table */
+    .summary .value { font: 500 22px var(--font-mono); font-variant-numeric: tabular-nums; }
     .table-shell { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     caption { text-align: left; font-size: 11px; color: var(--muted); padding: 8px 0 4px; }
-    thead th { font-family: var(--font-mono); font-size: 10px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing:.08em; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
-    thead th:hover { color: var(--fg); }
-    thead th.asc:after { content: " ▼"; color: var(--accent); font-size: .6em; }
-    thead th.desc:after { content: " ▲"; color: var(--accent); font-size: .6em; }
-    thead th:first-child { padding-left: 0; }
-    thead th.num { text-align: right; }
-    tbody td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-    tbody td:first-child { padding-left: 0; }
-    tbody tr { transition: background .1s ease; }
-    tbody tr:hover { background: rgba(0,255,0,.06); }
-    tbody tr:last-child td { border-bottom: 1px solid var(--border); }
-
-    .date { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
-    .agent { display: inline-block; font-size: 11px; padding: 1px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 0; color: var(--accent); white-space: nowrap; }
-    .models { color: var(--muted); font-size: 11px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; }
+    thead th { font: 500 10px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
+    thead th[data-key] { cursor: pointer; user-select: none; }
+    thead th[data-key]:hover { color: var(--fg); }
+    thead th.asc::after { content: " ▲"; color: var(--accent); }
+    thead th.desc::after { content: " ▼"; color: var(--accent); }
+    th:first-child, td:first-child { padding-left: 0 !important; }
+    th.num, td.num { text-align: right; }
+    tbody td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: rgba(0,255,0,.05); }
+    .date { font-family: var(--font-mono); white-space: nowrap; }
+    .agent { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
+    .models { color: var(--muted); font-size: 11px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
     td.total { position: relative; }
-    .bar { position: absolute; left: 0; bottom: 4px; height: 2px; background: var(--accent); opacity: .3; border-radius: 0; transition: width .3s ease; }
-    td.cost { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); }
-
-    tfoot td { padding: 12px 8px 0; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
-    tfoot td:first-child { padding-left: 0; text-align: left; }
-    tfoot td.num, tfoot td.cost { text-align: right; }
-    tfoot td.cost { color: var(--fg); font-weight: 600; }
-
-    .empty, .error-row { padding: 40px 0; text-align: center; color: var(--muted); font-size: 14px; }
-    .error-row { color: #ff6b6b; }
-
+    .bar { position: absolute; right: 8px; bottom: 4px; height: 2px; background: var(--accent); opacity: .4; }
+    td.over { color: var(--danger); }
+    tfoot td { padding: 12px 8px 0; border-top: 1px solid var(--line); font: 600 12px var(--font-mono); color: var(--muted); }
+    .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+    .error-row { padding: 40px 0; text-align: center; color: var(--danger); }
     footer.note { margin-top: 18px; font-size: 11px; color: var(--muted); }
-    footer.note code { font-family: var(--font-mono); font-size: 11px; background: var(--surface); color: var(--accent); padding: 2px 6px; border-radius: 0; }
-
-    @media (max-width: 600px) {
-      .wrap { padding: 16px 12px; }
-      .summary { grid-template-columns: 1fr; }
-      .filters { gap: 4px; }
-      .filters input { min-width: 160px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-    }
+    @media (max-width: 640px) { .wrap { padding: 16px 12px; } .summary { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <header>
-      <div class="title-block">
-        <h1>Consumo diário</h1>
-        <p>Tokens e custo por dia nas suas ferramentas de código. Fonte: <code>ccusage daily</code>.</p>
-      </div>
-
-      <div class="filters" role="region" aria-label="Filtros de visualização">
-        <select id="filterAgent" aria-label="Filtrar por agente">
-          <option value="">Todos os agentes</option>
-        </select>
-        <input id="filterModel" type="search" placeholder="Buscar modelo…" aria-label="Filtrar por modelo">
-        <button id="btnUpdate" class="refresh" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-            <path d="M21 3v6h-6"></path>
-          </svg>
-          <span id="btnLabel">Atualizar</span>
-        </button>
-        <button id="btnExport" class="refresh" type="button" aria-label="Exportar dados como JSON">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a10 10 0 1 1 20 0v-2a2 2 0 0 1 2-2h3m3 0v10"></path>
-          </svg>
-          <span class="sr-only">Exportar</span>
-        </button>
-        <span id="status" class="status" role="status" aria-live="polite"></span>
-        <a href="/report.html" class="refresh" style="font-size:12px;padding:6px 12px;">Relatório de modelos →</a>
-      </div>
-    </header>
-
-    <section class="summary" aria-label="Resumo">
-      <div class="cell"><div class="label">Custo total</div><div class="value" id="sumCost">—</div></div>
-      <div class="cell"><div class="label">Tokens totais</div><div class="value" id="sumTokens">—</div></div>
-      <div class="cell"><div class="label">Dias registrados</div><div class="value" id="sumDays">—</div></div>
-    </section>
-
-    <div class="table-shell">
-      <table>
-        <caption id="caption">Carregando…</caption>
-        <thead>
-          <tr>
-            <th scope="col" data-key="period">Data <span class="sort-indicator"></span></th>
-            <th scope="col">Agente <span class="sort-indicator"></span></th>
-            <th scope="col">Modelos <span class="sort-indicator"></span></th>
-            <th scope="col" data-key="inputTokens" class="num">Entrada</th>
-            <th scope="col" data-key="outputTokens" class="num">Saída</th>
-            <th scope="col" class="num">Cache</th>
-            <th scope="col" data-key="totalTokens" class="num">Total <span class="sort-indicator"></span></th>
-            <th scope="col" data-key="totalCost" class="num">Custo</th>
-          </tr>
-        </thead>
-        <tbody id="tbody">
-          <tr><td colspan="8" class="empty">Ainda sem dados. Clique em Atualizar.</td></tr>
-        </tbody>
-        <tfoot id="tfoot" hidden>
-          <tr>
-            <td colspan="3">Total do período</td>
-            <td class="num" id="footIn"></td>
-            <td class="num" id="footOut"></td>
-            <td class="num" id="footCache"></td>
-            <td class="num" id="footTotal"></td>
-            <td class="cost" id="footCost"></td>
-          </tr>
-        </tfoot>
-      </table>
+<main class="wrap">
+  <nav class="tabs" aria-label="Telas"><a href="/">Limites</a><a href="/diario" aria-current="page">Diário</a><a href="/modelos">Modelos</a></nav>
+  <header>
+    <div>
+      <h1>Consumo diário</h1>
+      <p>Tokens por dia e por agente no opencode. Dias acima do limite diário ficam em vermelho.</p>
     </div>
+    <div class="filters" role="region" aria-label="Filtros">
+      <select id="period" aria-label="Período">
+        <option value="7">7 dias</option>
+        <option value="30" selected>30 dias</option>
+        <option value="90">90 dias</option>
+        <option value="3650">Tudo</option>
+      </select>
+      <select id="filterAgent" aria-label="Filtrar por agente"><option value="">Todos os agentes</option></select>
+      <input id="filterModel" type="search" placeholder="Buscar modelo…" aria-label="Filtrar por modelo">
+      <button id="btnUpdate" class="btn primary" type="button">Atualizar</button>
+      <button id="btnExport" class="btn" type="button">Exportar JSON</button>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+  </header>
 
-    <footer class="note">
-      Dados em <code>sessionStorage</code>. Clique nos cabeçalhos para ordenar. <button id="btnClear" class="refresh" style="margin-left:8px; padding:4px 8px; font-size:11px;">Limpar cache</button>
-    </footer>
-  </main>
+  <section class="summary" aria-label="Resumo">
+    <div><div class="label">Tokens</div><div class="value" id="sumTokens">—</div></div>
+    <div><div class="label">Requisições</div><div class="value" id="sumReq">—</div></div>
+    <div><div class="label">Dias ativos</div><div class="value" id="sumDays">—</div></div>
+    <div><div class="label">Custo</div><div class="value" id="sumCost">—</div></div>
+  </section>
 
-  <script>
-    const nf = new Intl.NumberFormat('pt-BR');
-    const cf = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
-    const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+  <div class="table-shell">
+    <table>
+      <caption id="caption">Carregando…</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-key="period" class="desc">Data</th>
+          <th scope="col" data-key="agent">Agente</th>
+          <th scope="col">Modelos</th>
+          <th scope="col" data-key="requests" class="num">Req.</th>
+          <th scope="col" data-key="inputTokens" class="num">Entrada</th>
+          <th scope="col" data-key="outputTokens" class="num">Saída</th>
+          <th scope="col" data-key="cacheReadTokens" class="num">Cache lido</th>
+          <th scope="col" data-key="totalTokens" class="num">Total</th>
+          <th scope="col" data-key="totalCost" class="num">Custo</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"><tr><td colspan="9" class="empty">Carregando…</td></tr></tbody>
+      <tfoot id="tfoot" hidden>
+        <tr>
+          <td colspan="3">Total do período</td>
+          <td class="num" id="footReq"></td>
+          <td class="num" id="footIn"></td>
+          <td class="num" id="footOut"></td>
+          <td class="num" id="footCache"></td>
+          <td class="num" id="footTotal"></td>
+          <td class="num" id="footCost"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <footer class="note" id="note"></footer>
+</main>
 
-    const $ = (id) => document.getElementById(id);
-    const tbody = $('tbody');
-    const btn = $('btnUpdate');
-    const btnLabel = $('btnLabel');
-    const statusEl = $('status');
-    const caption = $('caption');
-    const tfoot = $('tfoot');
-    const filterAgent = $('filterAgent');
-    const filterModel = $('filterModel');
+<script>
+  const $ = (id) => document.getElementById(id);
+  const nf = new Intl.NumberFormat('pt-BR');
+  const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
+  const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtDate = (p) => p.split('-').reverse().join('/');
 
-    let rows = [];
-    let maxTotal = 1;
-    let sortKey = 'period';
-    let sortDir = 'desc';
+  let all = [];
+  let dailyLimit = 0;
+  let includeCacheRead = false;
+  let sortKey = 'period';
+  let sortDir = 'desc';
 
-    function fmtDate(period) {
-      if (!period) return '—';
-      const [y, m, d] = period.split('-');
-      if (!y || !m || !d) return period;
-      return `${d}/${m}/${y}`;
-    }
+  function filtered() {
+    const agent = $('filterAgent').value;
+    const q = $('filterModel').value.trim().toLowerCase();
+    return all.filter((r) => (!agent || r.agent === agent) && (!q || r.modelsUsed.some((m) => m.toLowerCase().includes(q))));
+  }
 
-    function escHtml(s) {
-      const div = document.createElement('div');
-      div.textContent = s;
-      return div.innerHTML;
-    }
-
-    function setStatus(text, isError = false) {
-      statusEl.textContent = text;
-      statusEl.classList.toggle('error', isError);
-    }
-
-    function applyFilters(data) {
-      const agentVal = filterAgent.value.trim().toLowerCase();
-      const modelVal = filterModel.value.trim().toLowerCase();
-      return data.filter(r => {
-        const agentMatch = !agentVal || (r.agent || '').toLowerCase().includes(agentVal);
-        const models = r.modelsUsed || [];
-        const modelMatch = !modelVal || models.some(m => m.toLowerCase().includes(modelVal));
-        return agentMatch && modelMatch;
-      });
-    }
-
-    function summarize(data) {
-      const tokens = data.reduce((a, r) => a + (r.totalTokens || 0), 0);
-      const cost = data.reduce((a, r) => a + (r.totalCost || 0), 0);
-      const days = new Set(data.map((r) => r.period)).size;
-      $('sumCost').textContent = cf.format(cost);
-      $('sumTokens').textContent = `${compact.format(tokens)} tokens`;
-      $('sumDays').textContent = `${nf.format(days)} ${days === 1 ? 'dia' : 'dias'}`;
-    }
-
-    function render(data) {
-      data = applyFilters(data);
-      rows = Array.isArray(data) ? data.slice() : [];
-      rows.sort((a, b) => {
-        const av = sortDir === 'desc' ? b[sortKey] : a[sortKey];
-        const bv = sortDir === 'desc' ? a[sortKey] : b[sortKey];
-        if (typeof av === 'string') return av.localeCompare(bv);
-        return av - bv;
-      });
-      maxTotal = Math.max(1, ...rows.map((r) => r.totalTokens || 0));
-
-      tbody.innerHTML = '';
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">Nenhum registro corresponde aos filtros.</td></tr>';
-        tfoot.hidden = true;
-        caption.textContent = 'Sem dados';
-        summarize([]);
-        return;
-      }
-
-      const frag = document.createDocumentFragment();
-      for (const r of rows) {
-        const cache = (r.cacheCreationTokens || 0) + (r.cacheReadTokens || 0);
-        const total = r.totalTokens || 0;
-        const pct = Math.max(2, Math.round((total / maxTotal) * 100));
-        const models = (r.modelsUsed || []).join(', ');
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="date">${fmtDate(r.period)}</td>
-          <td><span class="agent">${escHtml(r.agent || '—')}</span></td>
-          <td class="models" title="${escHtml(models)}">${escHtml(models || '—')}</td>
-          <td class="num">${nf.format(r.inputTokens || 0)}</td>
-          <td class="num">${nf.format(r.outputTokens || 0)}</td>
-          <td class="num">${nf.format(cache)}</td>
-          <td class="num total">${nf.format(total)}<span class="bar" style="width:${pct}%"></span></td>
-          <td class="cost">${cf.format(r.totalCost || 0)}</td>`;
-        frag.appendChild(tr);
-      }
-      tbody.appendChild(frag);
-
-      const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
-      $('footIn').textContent = nf.format(sum('inputTokens'));
-      $('footOut').textContent = nf.format(sum('outputTokens'));
-      $('footCache').textContent = nf.format(sum('cacheCreationTokens') + sum('cacheReadTokens'));
-      $('footTotal').textContent = nf.format(sum('totalTokens'));
-      $('footCost').textContent = cf.format(sum('totalCost'));
-      tfoot.hidden = false;
-
-      const first = rows[rows.length - 1].period;
-      const last = rows[0].period;
-      caption.textContent = `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'} • ${fmtDate(first)} a ${fmtDate(last)}`;
-      summarize(rows);
-    }
-
-    function renderError(msg) {
-      tbody.innerHTML = `<tr><td colspan="8" class="error-row">${escHtml(msg)}</td></tr>`;
-      tfoot.hidden = true;
-      caption.textContent = 'Falha ao carregar';
-      summarize([]);
-    }
-
-    // populando agente no filtro
-    function populateAgentFilter(data) {
-      const agents = [...new Set(data.map((r) => r.agent).filter(Boolean))].sort();
-      const optAll = document.createElement('option');
-      optAll.value = '';
-      optAll.textContent = 'Todos os agentes';
-      filterAgent.appendChild(optAll);
-      agents.forEach(a => {
-        const opt = document.createElement('option');
-        opt.value = a;
-        opt.textContent = a;
-        filterAgent.appendChild(opt);
-      });
-    }
-
-    let busy = false;
-    async function update() {
-      if (busy) return;
-      busy = true;
-      btn.disabled = true;
-      btn.classList.add('busy');
-      btnLabel.textContent = 'Atualizando';
-      setStatus('executando ccusage…');
-
-      const started = performance.now();
-      try {
-        const res = await fetch('/api/ccusage-daily', { method: 'POST' });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-        const data = Array.isArray(body) ? body : [];
-        sessionStorage.setItem('ccusageDaily', JSON.stringify(data));
-        render(data);
-        setStatus(`atualizado em ${((performance.now() - started) / 1000).toFixed(1)}s`);
-      } catch (err) {
-        renderError('Não foi possível executar ccusage. ' + err.message);
-        setStatus('falhou', true);
-      } finally {
-        busy = false;
-        btn.disabled = false;
-        btn.classList.remove('busy');
-        btnLabel.textContent = 'Atualizar';
-      }
-    }
-
-    // filtros em tempo real
-    filterAgent.addEventListener('change', () => {
-      const cached = sessionStorage.getItem('ccusageDaily');
-      if (cached) {
-        try {
-          render(JSON.parse(cached));
-        } catch (_) { setStatus(''); }
-      }
+  function render() {
+    const rows = filtered().sort((a, b) => {
+      const av = a[sortKey], bv = b[sortKey];
+      const c = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+      return sortDir === 'asc' ? c : -c;
     });
+    const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+    // total por dia (somando agentes) para marcar dias acima do limite diário
+    const perDay = {};
+    for (const r of rows) perDay[r.period] = (perDay[r.period] || 0) + r.totalTokens;
 
-    filterModel.addEventListener('change', () => {
-      const cached = sessionStorage.getItem('ccusageDaily');
-      if (cached) {
-        try {
-          render(JSON.parse(cached));
-        } catch (_) { setStatus(''); }
-      }
-    });
+    $('sumTokens').textContent = compact.format(sum('totalTokens'));
+    $('sumReq').textContent = nf.format(sum('requests'));
+    $('sumDays').textContent = nf.format(Object.keys(perDay).length);
+    $('sumCost').textContent = usd.format(sum('totalCost'));
 
-    // ordenação de cabeçalho
-    tbody.parentElement.addEventListener('click', e => {
-      const th = e.target.closest('th');
-      if (!th || !th.dataset.key) return;
-      if (sortKey === th.dataset.key) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
-      else { sortKey = th.dataset.key; sortDir = 'desc'; }
-      render(rows);
-      document.querySelectorAll('thead th').forEach(t => t.classList.remove('asc', 'desc'));
-      th.classList.add(sortDir);
-    });
-
-    // limpar sessionStorage
-    document.getElementById('btnClear').addEventListener('click', () => {
-      sessionStorage.removeItem('ccusageDaily');
-      location.reload();
-    });
-
-    btn.addEventListener('click', update);
-
-    const cached = sessionStorage.getItem('ccusageDaily');
-    if (cached) {
-      try {
-        const data = JSON.parse(cached);
-        populateAgentFilter(data);
-        render(data);
-        setStatus('dados da sessão');
-      } catch (_) {
-        setStatus('');
-        caption.textContent = 'Clique em Atualizar para buscar os dados.';
-      }
-    } else {
-      setStatus('');
-      caption.textContent = 'Clique em Atualizar para buscar os dados.';
+    if (!rows.length) {
+      $('tbody').innerHTML = '<tr><td colspan="9" class="empty">Nenhum registro no período/filtros.</td></tr>';
+      $('tfoot').hidden = true;
+      $('caption').textContent = 'Sem dados';
+      return;
     }
-  </script>
+    const max = Math.max(1, ...rows.map((r) => r.totalTokens));
+    $('tbody').innerHTML = rows.map((r) => {
+      const over = dailyLimit && perDay[r.period] > dailyLimit;
+      const models = r.modelsUsed.join(', ');
+      return `<tr>
+        <td class="date">${fmtDate(r.period)}</td>
+        <td><span class="agent">${esc(r.agent)}</span></td>
+        <td class="models" title="${esc(models)}">${esc(models)}</td>
+        <td class="num">${nf.format(r.requests)}</td>
+        <td class="num">${nf.format(r.inputTokens)}</td>
+        <td class="num">${nf.format(r.outputTokens)}</td>
+        <td class="num">${nf.format(r.cacheReadTokens)}</td>
+        <td class="num total ${over ? 'over' : ''}" ${over ? 'title="Dia acima do limite diário"' : ''}>${nf.format(r.totalTokens)}<span class="bar" style="width:${Math.max(2, (r.totalTokens / max) * 80)}%"></span></td>
+        <td class="num">${usd.format(r.totalCost)}</td>
+      </tr>`;
+    }).join('');
+    $('footReq').textContent = nf.format(sum('requests'));
+    $('footIn').textContent = nf.format(sum('inputTokens'));
+    $('footOut').textContent = nf.format(sum('outputTokens'));
+    $('footCache').textContent = nf.format(sum('cacheReadTokens'));
+    $('footTotal').textContent = nf.format(sum('totalTokens'));
+    $('footCost').textContent = usd.format(sum('totalCost'));
+    $('tfoot').hidden = false;
+    const days = Object.keys(perDay).sort();
+    $('caption').textContent = `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'} • ${fmtDate(days[0])} a ${fmtDate(days[days.length - 1])}`;
+  }
+
+  function fillAgents() {
+    const sel = $('filterAgent');
+    const cur = sel.value;
+    const agents = [...new Set(all.map((r) => r.agent))].sort();
+    sel.innerHTML = '<option value="">Todos os agentes</option>' + agents.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    sel.value = agents.includes(cur) ? cur : '';
+  }
+
+  let busy = false;
+  async function load() {
+    if (busy) return;
+    busy = true;
+    $('btnUpdate').disabled = true;
+    $('status').className = 'status';
+    $('status').textContent = 'lendo banco do opencode…';
+    try {
+      const [daily, limits] = await Promise.all([
+        fetch(`/api/opencode/daily?days=${$('period').value}`).then(async (r) => { const b = await r.json(); if (!r.ok) throw new Error(b.error || `HTTP ${r.status}`); return b; }),
+        fetch('/api/opencode/limits').then((r) => r.json()).catch(() => ({ limits: [] })),
+      ]);
+      all = daily.rows;
+      includeCacheRead = daily.includeCacheRead;
+      dailyLimit = limits.limits?.find((l) => l.window === 'daily' && l.metric === 'tokens' && !l.provider && !l.model)?.limit || 0;
+      fillAgents();
+      render();
+      $('note').textContent = `Total = entrada + saída + raciocínio + escrita de cache (${includeCacheRead ? 'inclui' : 'não inclui'} cache lido), igual à tela de limites.${dailyLimit ? ` Limite diário: ${compact.format(dailyLimit)} tokens.` : ''}`;
+      $('status').textContent = `atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (e) {
+      $('tbody').innerHTML = `<tr><td colspan="9" class="error-row">${esc('Falha ao ler o banco do opencode: ' + e.message)}</td></tr>`;
+      $('tfoot').hidden = true;
+      $('status').className = 'status error';
+      $('status').textContent = 'falhou';
+    } finally {
+      busy = false;
+      $('btnUpdate').disabled = false;
+    }
+  }
+
+  document.querySelector('thead').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-key]');
+    if (!th) return;
+    if (sortKey === th.dataset.key) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+    else { sortKey = th.dataset.key; sortDir = 'desc'; }
+    document.querySelectorAll('thead th').forEach((t) => t.classList.remove('asc', 'desc'));
+    th.classList.add(sortDir);
+    render();
+  });
+
+  $('btnExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(filtered(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `opencode-diario-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $('filterAgent').addEventListener('change', render);
+  $('filterModel').addEventListener('input', render);
+  $('period').addEventListener('change', load);
+  $('btnUpdate').addEventListener('click', load);
+  load();
+</script>
 </body>
 </html>

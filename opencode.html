@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limites — opencode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0a; --surface: #121212; --fg: #e0e0e0; --muted: #6b6b6b;
+      --accent: #00ff00; --warn: #ffcc00; --danger: #ff5c5c;
+      --line: #3a3a3a; --border: #252525;
+      --font-mono: "Fira Code", "Courier New", monospace;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 20px; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 20px; font: 12px var(--font-mono); }
+    .tabs a { padding: 8px 14px; color: var(--muted); text-decoration: none; border: 1px solid transparent; border-bottom: 0; }
+    .tabs a:hover { color: var(--fg); }
+    .tabs a[aria-current] { color: var(--accent); border-color: var(--line); background: var(--surface); margin-bottom: -1px; }
+    header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px; }
+    h1 { font: 400 28px/1.2 var(--font-mono); letter-spacing: -.02em; margin: 0; }
+    h2 { font: 500 13px var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 32px 0 12px; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn { font: 500 12px/1 var(--font-mono); color: var(--fg); background: var(--border); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+    .btn:hover { background: var(--accent); color: #000; }
+    .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn.primary { border-color: var(--accent); color: var(--accent); }
+    .btn.primary:hover { color: #000; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .status { font: 11px var(--font-mono); color: var(--muted); }
+    .status.error { color: var(--danger); }
+
+    /* limites */
+    .limits { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--surface); }
+    .limit { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+    .limit:last-child { border-bottom: 0; }
+    .limit-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+    .limit-title { font-weight: 600; font-size: 15px; }
+    .limit-scope { font: 11px var(--font-mono); color: var(--muted); margin-left: 8px; }
+    .limit-reset { font-size: 12px; color: var(--muted); }
+    .meter { margin: 12px 0 8px; display: flex; align-items: center; gap: 14px; }
+    .track { flex: 1; height: 10px; background: var(--border); position: relative; overflow: hidden; }
+    .fill { height: 100%; background: var(--accent); transition: width .4s ease; }
+    .fill.warn { background: var(--warn); }
+    .fill.danger { background: var(--danger); }
+    .pct { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 96px; text-align: right; }
+    .limit-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 12px var(--font-mono); color: var(--muted); }
+    .limit-foot .proj.warn { color: var(--warn); }
+    .limit-foot .proj.danger { color: var(--danger); }
+    details { margin-top: 10px; }
+    summary { cursor: pointer; font: 11px var(--font-mono); color: var(--muted); }
+    summary:hover { color: var(--fg); }
+    .mini { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    .mini td { padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .mini td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* gráfico diário */
+    .chart { border: 1px solid var(--line); background: var(--surface); padding: 16px 20px 8px; }
+    .bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 160px; }
+    .bars .col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; }
+    .bars .col span { display: block; width: 100%; background: var(--accent); opacity: .55; min-height: 1px; }
+    .bars .col:hover span { opacity: 1; }
+    .bars .col.over span { background: var(--danger); }
+    .bars .col.today span { opacity: .9; }
+    .limit-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--warn); pointer-events: none; }
+    .limit-line em { position: absolute; right: 0; top: -16px; font: normal 10px var(--font-mono); color: var(--warn); }
+    .axis { display: flex; justify-content: space-between; font: 10px var(--font-mono); color: var(--muted); margin-top: 6px; }
+    .tip { position: fixed; pointer-events: none; background: #000; border: 1px solid var(--line); padding: 6px 8px; font: 11px var(--font-mono); white-space: pre; z-index: 10; display: none; }
+
+    /* tabela de modelos */
+    .table-shell { overflow-x: auto; }
+    table.models { width: 100%; border-collapse: collapse; }
+    table.models th { font: 500 10px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; text-align: left; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    table.models td { padding: 9px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    table.models th:first-child, table.models td:first-child { padding-left: 0; }
+    table.models .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .prov { font-size: 11px; color: var(--accent); border: 1px solid var(--line); padding: 0 5px; margin-right: 6px; }
+    .share { display: inline-block; height: 4px; background: var(--accent); opacity: .5; vertical-align: middle; margin-left: 6px; }
+
+    /* configuração */
+    dialog { background: var(--surface); color: var(--fg); border: 1px solid var(--line); padding: 0; width: min(920px, 96vw); }
+    dialog::backdrop { background: rgba(0,0,0,.7); }
+    .dlg-head, .dlg-foot { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .dlg-head { border-bottom: 1px solid var(--line); }
+    .dlg-foot { border-top: 1px solid var(--line); }
+    .dlg-body { padding: 16px 20px; max-height: 70vh; overflow: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    label.f { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+    label.chk { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+    input, select { font: 12px var(--font-mono); padding: 6px 8px; background: var(--border); border: 1px solid var(--line); color: var(--fg); min-width: 0; }
+    .lrow { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1.6fr 1fr auto; gap: 6px; margin-bottom: 6px; align-items: end; }
+    .lrow.headrow { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .err { color: var(--danger); font: 12px var(--font-mono); }
+    @media (max-width: 720px) {
+      .lrow { grid-template-columns: 1fr 1fr; }
+      .lrow.headrow { display: none; }
+      .pct { min-width: 64px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="tabs" aria-label="Telas"><a href="/" aria-current="page">Limites</a><a href="/diario">Diário</a><a href="/modelos">Modelos</a></nav>
+  <header>
+    <div>
+      <h1>Uso do opencode</h1>
+      <p>Limites por janela (sessão, dia, semana), lidos direto do banco local do opencode.</p>
+    </div>
+    <div class="actions">
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+      <button id="btnRefresh" class="btn primary" type="button">Atualizar</button>
+      <button id="btnConfig" class="btn" type="button">Configurar limites</button>
+    </div>
+  </header>
+
+  <section aria-label="Limites de uso">
+    <div id="limits" class="limits"><div class="limit">Carregando…</div></div>
+  </section>
+
+  <h2>Últimos 30 dias</h2>
+  <section class="chart" aria-label="Tokens por dia">
+    <div id="bars" class="bars"></div>
+    <div id="axis" class="axis"></div>
+  </section>
+
+  <h2>Por modelo — 30 dias</h2>
+  <div class="table-shell">
+    <table class="models">
+      <thead><tr>
+        <th>Modelo</th><th class="num">Req.</th><th class="num">Sessões</th><th class="num">Entrada</th>
+        <th class="num">Saída</th><th class="num">Cache lido</th><th class="num">Total</th><th class="num">Tokens/req.</th><th class="num">Custo</th>
+      </tr></thead>
+      <tbody id="models"></tbody>
+    </table>
+  </div>
+  <p class="status" id="foot" style="margin-top:16px"></p>
+</main>
+
+<div id="tip" class="tip"></div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form id="cfgForm" method="dialog">
+    <div class="dlg-head"><strong id="dlgTitle">Configurar limites</strong><button class="btn" value="cancel" formnovalidate>Fechar</button></div>
+    <div class="dlg-body">
+      <div class="grid">
+        <label class="f">Duração da sessão (horas)<input id="cfgHours" type="number" min="1" max="24" step="1" required></label>
+        <label class="f">Reset semanal — dia<select id="cfgWeekday"></select></label>
+        <label class="f">Reset semanal — hora<input id="cfgHour" type="number" min="0" max="23" step="1" required></label>
+        <label class="chk"><input id="cfgCache" type="checkbox"> Contar cache lido nos tokens</label>
+      </div>
+      <div class="lrow headrow"><span>Nome</span><span>Janela</span><span>Métrica</span><span>Provedor</span><span>Modelo</span><span>Limite</span><span></span></div>
+      <div id="cfgRows"></div>
+      <button id="btnAddLimit" class="btn" type="button">+ Adicionar limite</button>
+      <p class="status" style="margin-top:14px">Provedor/modelo vazios = todos. Limite em tokens, requisições ou USD conforme a métrica.</p>
+      <p id="cfgErr" class="err" role="alert"></p>
+    </div>
+    <div class="dlg-foot"><span></span><button id="btnSave" class="btn primary" type="submit" value="save">Salvar</button></div>
+  </form>
+</dialog>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const nf = new Intl.NumberFormat('pt-BR');
+  const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+  const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
+  const usd2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
+  const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const WINDOW_LABEL = { session: 'sessão', daily: 'diário', weekly: 'semanal' };
+  const METRIC_LABEL = { tokens: 'tokens', requests: 'requisições', cost: 'USD' };
+  let data = null;
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function fmtMetric(v, metric) {
+    if (metric === 'cost') return usd.format(v);
+    if (metric === 'requests') return `${nf.format(v)} req.`;
+    return compact.format(v);
+  }
+
+  function fmtDuration(ms) {
+    if (ms <= 0) return 'agora';
+    const m = Math.round(ms / 60000);
+    const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+    if (d) return `${d}d ${h}h`;
+    if (h) return `${h}h ${mm}min`;
+    return `${mm}min`;
+  }
+
+  function fmtWhen(ts) {
+    const d = new Date(ts), now = new Date();
+    const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return `hoje, ${hm}`;
+    const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
+    if (d.toDateString() === tomorrow.toDateString()) return `amanhã, ${hm}`;
+    return `${WEEKDAYS[d.getDay()]} ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}, ${hm}`;
+  }
+
+  const level = (pct) => (pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : '');
+
+  function renderLimits() {
+    const box = $('limits');
+    if (!data.limits.length) { box.innerHTML = '<div class="limit">Nenhum limite configurado.</div>'; return; }
+    const now = Date.now();
+    const open = new Set();
+    box.querySelectorAll('details[open]').forEach((d) => open.add(d.closest('article').dataset.id));
+    box.innerHTML = data.limits.map((l) => {
+      const pct = Math.max(0, l.pct);
+      const scope = [l.provider, l.model].filter(Boolean).join(' / ');
+      let reset;
+      if (l.window === 'session' && !l.resetsAt) reset = 'Começa na próxima mensagem';
+      else reset = `Reseta em ${fmtDuration(l.resetsAt - now)} · ${fmtWhen(l.resetsAt)}`;
+      let proj = '';
+      if (pct >= 100) proj = `<span class="proj danger">Limite atingido</span>`;
+      else if (l.projectedAt) proj = `<span class="proj ${level(pct) || 'warn'}">No ritmo atual, atinge o limite ${fmtWhen(l.projectedAt)}</span>`;
+      else if (l.burnPerHour > 0) proj = `<span class="proj">Ritmo: ${fmtMetric(l.burnPerHour, l.metric)}/h · não deve estourar nesta janela</span>`;
+      const rows = l.byModel.map((m) => `<tr><td><span class="prov">${esc(m.provider)}</span>${esc(m.model)}</td><td class="num">${nf.format(m.requests)} req.</td><td class="num">${compact.format(m.tokens)}</td></tr>`).join('');
+      return `<article class="limit" data-id="${esc(l.id)}">
+        <div class="limit-head">
+          <div><span class="limit-title">${esc(l.label)}</span><span class="limit-scope">${WINDOW_LABEL[l.window]}${scope ? ' · ' + esc(scope) : ''}</span></div>
+          <div class="limit-reset">${reset}</div>
+        </div>
+        <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, pct).toFixed(0)}" aria-label="${esc(l.label)}">
+          <div class="track"><div class="fill ${level(pct)}" style="width:${Math.min(100, pct)}%"></div></div>
+          <div class="pct">${pct.toFixed(pct < 10 ? 1 : 0)}% usado</div>
+        </div>
+        <div class="limit-foot">
+          <span>${fmtMetric(l.used, l.metric)} de ${fmtMetric(l.limit, l.metric)} · ${nf.format(l.requests)} req.</span>
+          ${proj}
+        </div>
+        ${rows ? `<details ${open.has(l.id) ? 'open' : ''}><summary>Detalhar por modelo</summary><table class="mini"><tbody>${rows}</tbody></table></details>` : ''}
+      </article>`;
+    }).join('');
+  }
+
+  function renderChart() {
+    const days = data.daily;
+    const dailyLimit = data.limits.find((l) => l.window === 'daily' && l.metric === 'tokens' && !l.provider && !l.model);
+    const max = Math.max(1, ...days.map((d) => d.tokens), dailyLimit ? dailyLimit.limit : 0) * 1.05;
+    const today = days[days.length - 1]?.date;
+    $('bars').innerHTML = days.map((d, i) => {
+      const over = dailyLimit && d.tokens > dailyLimit.limit;
+      return `<div class="col ${over ? 'over' : ''} ${d.date === today ? 'today' : ''}" data-i="${i}"><span style="height:${(d.tokens / max) * 100}%"></span></div>`;
+    }).join('') + (dailyLimit ? `<div class="limit-line" style="bottom:${(dailyLimit.limit / max) * 100}%"><em>limite diário ${compact.format(dailyLimit.limit)}</em></div>` : '');
+    const fmt = (s) => s.split('-').reverse().slice(0, 2).join('/');
+    $('axis').innerHTML = `<span>${fmt(days[0].date)}</span><span>${fmt(days[Math.floor(days.length / 2)].date)}</span><span>hoje</span>`;
+  }
+
+  function renderModels() {
+    const total = data.models.reduce((a, m) => a + m.tokens, 0) || 1;
+    $('models').innerHTML = data.models.map((m) => `<tr>
+      <td><span class="prov">${esc(m.provider)}</span>${esc(m.model)}<span class="share" style="width:${Math.max(2, (m.tokens / total) * 80)}px" title="${((m.tokens / total) * 100).toFixed(1)}%"></span></td>
+      <td class="num">${nf.format(m.requests)}</td><td class="num">${nf.format(m.sessions)}</td>
+      <td class="num">${compact.format(m.input)}</td><td class="num">${compact.format(m.output)}</td>
+      <td class="num">${compact.format(m.cacheRead)}</td><td class="num">${compact.format(m.tokens)}</td>
+      <td class="num">${compact.format(m.tokens / m.requests)}</td><td class="num">${usd2.format(m.cost)}</td>
+    </tr>`).join('') || '<tr><td colspan="9">Sem uso no período.</td></tr>';
+  }
+
+  function render() {
+    renderLimits();
+    renderChart();
+    renderModels();
+    const cache = data.config.includeCacheRead ? 'inclui' : 'não inclui';
+    $('foot').textContent = `Tokens = entrada + saída + raciocínio + escrita de cache (${cache} cache lido). Banco: ${data.db}`;
+  }
+
+  let busy = false;
+  async function load() {
+    if (busy) return;
+    busy = true;
+    $('btnRefresh').disabled = true;
+    try {
+      const res = await fetch('/api/opencode/usage');
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      data = body;
+      render();
+      $('status').className = 'status';
+      $('status').textContent = `atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (e) {
+      $('status').className = 'status error';
+      $('status').textContent = 'falhou: ' + e.message;
+    } finally {
+      busy = false;
+      $('btnRefresh').disabled = false;
+    }
+  }
+
+  // tooltip do gráfico
+  const tip = $('tip');
+  $('bars').addEventListener('mousemove', (e) => {
+    const col = e.target.closest('.col');
+    if (!col) { tip.style.display = 'none'; return; }
+    const d = data.daily[col.dataset.i];
+    tip.textContent = `${d.date.split('-').reverse().join('/')}\n${nf.format(d.tokens)} tokens\n${nf.format(d.requests)} req.${d.models.length ? '\n' + d.models.slice(0, 4).join(', ') : ''}`;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = (e.clientY + 12) + 'px';
+  });
+  $('bars').addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+
+  // configuração
+  const dlg = $('dlg');
+  WEEKDAYS.forEach((w, i) => $('cfgWeekday').insertAdjacentHTML('beforeend', `<option value="${i}">${w}</option>`));
+  const opt = (v, label, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(label)}</option>`;
+
+  function limitRow(l = { label: '', window: 'weekly', metric: 'tokens', limit: 1000000 }) {
+    const provs = ['', ...new Set([...(data?.providers || []), l.provider].filter(Boolean))];
+    const models = ['', ...new Set([...(data?.modelKeys || []), l.model].filter(Boolean))];
+    const div = document.createElement('div');
+    div.className = 'lrow';
+    div.dataset.id = l.id || '';
+    div.innerHTML = `
+      <input name="label" value="${esc(l.label)}" placeholder="Nome" aria-label="Nome" required maxlength="120">
+      <select name="window" aria-label="Janela">${Object.entries(WINDOW_LABEL).map(([k, v]) => opt(k, v, l.window)).join('')}</select>
+      <select name="metric" aria-label="Métrica">${Object.entries(METRIC_LABEL).map(([k, v]) => opt(k, v, l.metric)).join('')}</select>
+      <select name="provider" aria-label="Provedor">${provs.map((p) => opt(p, p || 'todos', l.provider || '')).join('')}</select>
+      <select name="model" aria-label="Modelo">${models.map((m) => opt(m, m || 'todos', l.model || '')).join('')}</select>
+      <input name="limit" type="number" min="0" step="any" value="${l.limit}" aria-label="Limite" required>
+      <button type="button" class="btn" aria-label="Remover limite" data-rm>×</button>`;
+    return div;
+  }
+
+  async function openConfig() {
+    const cfg = await (await fetch('/api/opencode/limits')).json();
+    $('cfgHours').value = cfg.sessionHours;
+    $('cfgWeekday').value = cfg.weeklyReset.weekday;
+    $('cfgHour').value = cfg.weeklyReset.hour;
+    $('cfgCache').checked = cfg.includeCacheRead;
+    $('cfgRows').replaceChildren(...cfg.limits.map(limitRow));
+    $('cfgErr').textContent = '';
+    dlg.showModal();
+  }
+
+  $('cfgRows').addEventListener('click', (e) => { if (e.target.dataset.rm !== undefined) e.target.closest('.lrow').remove(); });
+  $('btnAddLimit').addEventListener('click', () => $('cfgRows').appendChild(limitRow()));
+
+  $('cfgForm').addEventListener('submit', async (e) => {
+    if (e.submitter?.value !== 'save') return;
+    e.preventDefault();
+    const limits = [...$('cfgRows').children].map((row, i) => {
+      const v = (n) => row.querySelector(`[name="${n}"]`).value;
+      return { id: row.dataset.id || `limit-${Date.now()}-${i}`, label: v('label'), window: v('window'), metric: v('metric'), provider: v('provider'), model: v('model'), limit: Number(v('limit')) };
+    });
+    const body = { sessionHours: Number($('cfgHours').value), weeklyReset: { weekday: Number($('cfgWeekday').value), hour: Number($('cfgHour').value) }, includeCacheRead: $('cfgCache').checked, limits };
+    try {
+      const res = await fetch('/api/opencode/limits', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
+      dlg.close();
+      load();
+    } catch (err) {
+      $('cfgErr').textContent = err.message;
+    }
+  });
+
+  $('btnRefresh').addEventListener('click', load);
+  $('btnConfig').addEventListener('click', openConfig);
+  load();
+  setInterval(load, 60000);
+  // contagem regressiva sem bater no servidor
+  setInterval(() => { if (data) renderLimits(); }, 30000);
+</script>
+</body>
+</html>
