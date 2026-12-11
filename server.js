@@ -37,6 +37,14 @@ app.get('/api/opencode/models', (req, res) => {
   }
 });
 
+app.get('/api/opencode/history', (req, res) => {
+  try {
+    res.json(opencode.modelHistory({ days: daysParam(req.query.days) }));
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.get('/api/opencode/limits', (req, res) => {
   res.json(opencode.loadConfig());
 });

@@ -334,4 +334,45 @@ function modelReport({ days = 30 } = {}) {
   return { includeCacheRead: cfg.includeCacheRead, sessionLimit, weeklyLimit, sessionHours: cfg.sessionHours, models };
 }
 
-module.exports = { usage, dailyRows, modelReport, loadConfig, saveConfig, DEFAULT_CONFIG };
+// Desempenho real por modelo no uso do dia a dia: latência e velocidade de cada resposta.
+// Complementa o benchmark (bench/), que mede todos os modelos com o mesmo prompt.
+function modelHistory({ days = 30 } = {}) {
+  const db = openDb();
+  try {
+    const rows = db.prepare(`
+      SELECT json_extract(data, '$.model.providerID') || '/' || json_extract(data, '$.model.id') AS name,
+             json_extract(data, '$.time.created') AS created,
+             json_extract(data, '$.time.completed') AS completed,
+             coalesce(json_extract(data, '$.tokens.output'), 0) + coalesce(json_extract(data, '$.tokens.reasoning'), 0) AS out,
+             json_extract(data, '$.error') IS NOT NULL AS failed
+        FROM session_message
+       WHERE type = 'assistant' AND time_created >= ?`).all(Date.now() - days * DAY);
+    const groups = new Map();
+    for (const r of rows) {
+      let g = groups.get(r.name);
+      if (!g) { g = { requests: 0, errors: 0, latency: [], tps: [] }; groups.set(r.name, g); }
+      g.requests++;
+      if (r.failed) { g.errors++; continue; }
+      if (r.created && r.completed > r.created) {
+        const s = (r.completed - r.created) / 1000;
+        g.latency.push(s);
+        if (r.out > 20) g.tps.push(r.out / s); // respostas curtas distorcem tokens/s
+      }
+    }
+    const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+    const models = {};
+    for (const [name, g] of groups) {
+      models[name] = {
+        requests: g.requests,
+        errorRate: g.errors / g.requests,
+        latencyMedianS: median(g.latency),
+        tokensPerSecondMedian: median(g.tps),
+      };
+    }
+    return { days, models };
+  } finally {
+    db.close();
+  }
+}
+
+module.exports = { usage, dailyRows, modelReport, modelHistory, loadConfig, saveConfig, DEFAULT_CONFIG };
