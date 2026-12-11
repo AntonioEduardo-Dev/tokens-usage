@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ranking de modelos — opencode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    .toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); cursor: pointer; user-select: none; padding: 0 4px; }
+    .toggle:hover { color: var(--ink); }
+    .alert { border: 1px solid rgba(255, 204, 0, .35); background: rgba(255, 204, 0, .06); color: var(--ink); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; margin-bottom: 20px; }
+    thead th.real { color: var(--warn); }
+    td.rank { font: 600 15px var(--font-display); color: var(--ink-3); width: 32px; }
+    tr.top td.rank { color: var(--ok); }
+    tr.fail td { color: var(--ink-3); }
+    .err { color: var(--danger); font: 12px var(--font-body); white-space: normal; margin-top: 4px; }
+    /* 13 colunas: espaçamento mais justo para caber em 1200px sem rolagem */
+    thead th, tbody td { padding-left: 6px; padding-right: 6px; }
+    .score { display: flex; align-items: center; gap: 8px; min-width: 100px; }
+    .score .bar { flex: 1; height: 8px; background: var(--raised); border-radius: 4px; overflow: hidden; }
+    .score .bar span { display: block; height: 100%; background: var(--ok); border-radius: 4px; }
+    tr:not(.top) .score .bar span { opacity: .55; }
+    .score b { font: 600 15px var(--font-display); width: 38px; text-align: right; }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23ca8a04%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-family%3D%27Arial%2Csans-serif%27%20font-size%3D%2736%27%20font-weight%3D%27700%27%20fill%3D%27%23fff%27%20text-anchor%3D%27middle%27%3ET%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<main class="wrap">
+  <nav class="tabs" aria-label="Telas"><a href="/">Limites</a><a href="/diario">Diário</a><a href="/modelos">Modelos</a><a href="/ranking" aria-current="page">Ranking</a></nav>
+  <header>
+    <div>
+      <h1>Ranking de modelos</h1>
+      <p>Benchmark dos favoritos do opencode com o mesmo prompt (função Python testada + problema de lógica), ao lado do desempenho real no seu uso.</p>
+    </div>
+    <div class="filters">
+      <select id="run" aria-label="Execução do benchmark"></select>
+      <select id="period" aria-label="Período do histórico real">
+        <option value="7">Uso real: 7 dias</option>
+        <option value="30" selected>Uso real: 30 dias</option>
+        <option value="90">Uso real: 90 dias</option>
+      </select>
+      <label class="toggle"><input id="showFailed" type="checkbox"> Mostrar com erro</label>
+      <button id="btnRefresh" class="btn primary" type="button">Atualizar</button>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <section class="exec" aria-label="Resumo">
+    <div><div class="label">Melhor score</div><div class="value" id="sumBest">—</div></div>
+    <div><div class="label">Menor tempo</div><div class="value" id="sumFast">—</div></div>
+    <div><div class="label">Modelos testados</div><div class="value" id="sumModels">—</div></div>
+    <div><div class="label">Indisponíveis</div><div class="value" id="sumFail">—</div></div>
+    <div><div class="label">Executado em</div><div class="value" id="sumDate">—</div></div>
+  </section>
+
+  <div id="alert" class="alert" hidden></div>
+
+  <section class="card">
+    <h2>Ranking</h2>
+    <div class="table-shell">
+      <table>
+        <caption>Score = qualidade × (tempo do mais rápido ÷ tempo do modelo) × 100. Tempo e tokens são medianas das rodadas.</caption>
+        <thead>
+          <tr>
+            <th>#</th><th>Modelo</th><th>Score</th>
+            <th class="num">Qualidade</th><th class="num">Tempo</th><th class="num">Tokens saída</th><th class="num">Tok/s</th><th class="num">Custo</th><th class="num">Exec. ok</th>
+            <th class="num real">Lat. real</th><th class="num real">Tok/s real</th><th class="num real">Erro real</th><th class="num real">Req. reais</th>
+          </tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="13" class="empty">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="note">
+    Para reexecutar, na pasta do projeto: <code>npm run bench</code> (favoritos, 2 rodadas) ou <code>npm run bench -- --rodadas 3</code>.
+    Cada execução grava <code>bench/results/&lt;data&gt;.json</code> e aparece no seletor acima.<br>
+    Colunas em amarelo vêm do banco do opencode: latência e tokens/s medianos de cada resposta no seu uso real, taxa de erro e total de requisições.
+    Custo $0 significa modelo gratuito no provedor.
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d = 1, suf = '') => (v == null ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d }) + suf);
+const pct = (v) => (v == null ? '—' : (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%');
+const shortName = (m) => m.split('/').slice(1).join('/');
+const setStatus = (msg, err) => { $('status').textContent = msg; $('status').className = 'status' + (err ? ' error' : ''); };
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+async function loadRuns() {
+  const runs = (await getJSON('/api/bench/runs')).filter((r) => r.concluido);
+  const sel = $('run');
+  const current = sel.value;
+  sel.innerHTML = runs.map((r) => {
+    const when = r.geradoEm ? new Date(r.geradoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : r.id;
+    return `<option value="${esc(r.id)}">${esc(when)} · ${r.modelos} modelos</option>`;
+  }).join('') || '<option value="">Nenhuma execução</option>';
+  if (runs.some((r) => r.id === current)) sel.value = current;
+}
+
+function render(run, hist) {
+  const rk = run.ranking;
+  const errors = {};
+  for (const r of run.resultados) if (r.erros?.length && !errors[r.modelo]) errors[r.modelo] = r.erros[0];
+  const ok = rk.filter((l) => l.score > 0);
+  const fastest = ok.slice().sort((a, b) => a.tempo_mediano_s - b.tempo_mediano_s)[0];
+
+  $('sumBest').textContent = ok[0] ? shortName(ok[0].modelo) : '—';
+  $('sumBest').title = ok[0]?.modelo || '';
+  $('sumFast').textContent = fastest ? num(fastest.tempo_mediano_s, 1, ' s') : '—';
+  $('sumModels').textContent = rk.length;
+  $('sumFail').textContent = rk.length - ok.length;
+  $('sumDate').textContent = run.meta?.gerado_em ? new Date(run.meta.gerado_em).toLocaleDateString('pt-BR') : '—';
+
+  const allPerfect = ok.length > 1 && ok.every((l) => l.qualidade === 1);
+  $('alert').hidden = !allPerfect;
+  $('alert').textContent = allPerfect
+    ? 'Todos os modelos disponíveis acertaram tudo nesta execução: o score está diferenciando apenas velocidade.'
+    : '';
+
+  // Modelos com erro (score 0) ficam ocultos, salvo se o usuário marcar "Mostrar com erro".
+  const showFailed = $('showFailed').checked;
+  const hidden = rk.length - ok.length;
+  $('showFailed').parentElement.lastChild.textContent = ` Mostrar com erro (${hidden})`;
+  $('rows').innerHTML = rk.map((l, i) => {
+    const failed = l.score === 0;
+    if (failed && !showFailed) return '';
+    const h = hist.models[l.modelo] || {};
+    const [prov, ...rest] = l.modelo.split('/');
+    const err = failed && errors[l.modelo] ? `<div class="err">${esc(errors[l.modelo])}</div>` : '';
+    return `<tr class="${i === 0 && !failed ? 'top' : ''}${failed ? ' fail' : ''}">
+      <td class="rank">${i + 1}</td>
+      <td><span class="prov">${esc(prov)}</span>${esc(rest.join('/'))}${err}</td>
+      <td><div class="score"><div class="bar"><span style="width:${Math.max(0, Math.min(100, l.score))}%"></span></div><b>${num(l.score)}</b></div></td>
+      <td class="num">${pct(l.qualidade)}</td>
+      <td class="num">${num(l.tempo_mediano_s, 1, ' s')}</td>
+      <td class="num">${num(l.tokens_saida_mediano, 0)}</td>
+      <td class="num">${num(l.tok_por_s)}</td>
+      <td class="num">$${num(l.custo_total, 4)}</td>
+      <td class="num">${esc(l.execucoes_ok)}</td>
+      <td class="num">${num(h.latencyMedianS, 1, ' s')}</td>
+      <td class="num">${num(h.tokensPerSecondMedian)}</td>
+      <td class="num">${pct(h.errorRate)}</td>
+      <td class="num">${num(h.requests, 0)}</td>
+    </tr>`;
+  }).join('');
+}
+
+let last = null;
+
+async function refresh() {
+  setStatus('Carregando…');
+  try {
+    await loadRuns();
+    const id = $('run').value;
+    const [run, hist] = await Promise.all([
+      getJSON('/api/bench/latest' + (id ? `?id=${encodeURIComponent(id)}` : '')),
+      getJSON(`/api/opencode/history?days=${$('period').value}`),
+    ]);
+    last = { run, hist };
+    render(run, hist);
+    setStatus('');
+  } catch (e) {
+    $('rows').innerHTML = `<tr><td colspan="13" class="empty">${esc(e.message)}</td></tr>`;
+    setStatus('Erro', true);
+  }
+}
+
+$('btnRefresh').addEventListener('click', refresh);
+$('run').addEventListener('change', refresh);
+$('period').addEventListener('change', refresh);
+$('showFailed').addEventListener('change', () => { if (last) render(last.run, last.hist); });
+refresh();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 const express = require('express');
 const opencode = require('./opencode');
+const bench = require('./bench');
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 
@@ -10,6 +11,7 @@ const page = (file) => (req, res) => res.sendFile(file, { root: __dirname });
 app.get('/', page('opencode.html'));
 app.get('/diario', page('index.html'));
 app.get('/modelos', page('report.html'));
+app.get('/ranking', page('ranking.html'));
 app.get('/theme.css', page('theme.css'));
 app.get('/opencode', (req, res) => res.redirect(301, '/'));
 app.get('/report.html', (req, res) => res.redirect(301, '/modelos'));
@@ -41,6 +43,20 @@ app.get('/api/opencode/models', (req, res) => {
 app.get('/api/opencode/history', (req, res) => {
   try {
     res.json(opencode.modelHistory({ days: daysParam(req.query.days) }));
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/bench/runs', (req, res) => {
+  res.json(bench.listRuns());
+});
+
+app.get('/api/bench/latest', (req, res) => {
+  try {
+    const run = bench.getRun(typeof req.query.id === 'string' ? req.query.id : null);
+    if (!run) return res.status(404).json({ error: 'Nenhum benchmark concluído. Rode: npm run bench' });
+    res.json(run);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
