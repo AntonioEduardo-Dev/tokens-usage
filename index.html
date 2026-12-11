@@ -6,67 +6,26 @@
   <title>Consumo diário — opencode</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
   <style>
-    :root {
-      --bg: #0a0a0a; --surface: #121212; --fg: #e0e0e0; --muted: #6b6b6b;
-      --accent: #00ff00; --danger: #ff5c5c; --line: #3a3a3a; --border: #252525;
-      --font-mono: "Fira Code", "Courier New", monospace;
-      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
-    .wrap { max-width: 1160px; margin: 0 auto; padding: 20px; }
-    .tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 20px; font: 12px var(--font-mono); }
-    .tabs a { padding: 8px 14px; color: var(--muted); text-decoration: none; border: 1px solid transparent; border-bottom: 0; }
-    .tabs a:hover { color: var(--fg); }
-    .tabs a[aria-current] { color: var(--accent); border-color: var(--line); background: var(--surface); margin-bottom: -1px; }
-    header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
-    h1 { font: 400 28px/1.2 var(--font-mono); letter-spacing: -.02em; margin: 0; }
-    header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-    .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .filters select, .filters input { font: 12px var(--font-mono); padding: 7px 10px; background: var(--border); border: 1px solid var(--line); color: var(--fg); min-width: 140px; }
     .filters input { min-width: 200px; }
-    .btn { font: 500 12px/1 var(--font-mono); color: var(--fg); background: var(--border); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
-    .btn:hover { background: var(--accent); color: #000; }
-    .btn.primary { border-color: var(--accent); color: var(--accent); }
-    .btn.primary:hover { color: #000; }
-    .btn:disabled { opacity: .4; cursor: not-allowed; }
-    .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .status { font: 11px var(--font-mono); color: var(--muted); }
-    .status.error { color: var(--danger); }
-    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); }
-    .summary .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
-    .summary .value { font: 500 22px var(--font-mono); font-variant-numeric: tabular-nums; }
-    .table-shell { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    caption { text-align: left; font-size: 11px; color: var(--muted); padding: 8px 0 4px; }
-    thead th { font: 500 10px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: left; }
-    thead th[data-key] { cursor: pointer; user-select: none; }
-    thead th[data-key]:hover { color: var(--fg); }
-    thead th.asc::after { content: " ▲"; color: var(--accent); }
-    thead th.desc::after { content: " ▼"; color: var(--accent); }
-    th:first-child, td:first-child { padding-left: 0 !important; }
-    th.num, td.num { text-align: right; }
-    tbody td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tbody tr:hover { background: rgba(0,255,0,.05); }
-    .date { font-family: var(--font-mono); white-space: nowrap; }
-    .agent { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
-    .models { color: var(--muted); font-size: 11px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    main > .table-shell { background: var(--panel); border: 1px solid var(--rule-soft); border-radius: var(--r-panel); padding: 14px 22px 14px; }
+    .date { white-space: nowrap; }
+    .agent { display: inline-block; font: 500 11px/1 var(--font-body); padding: 4px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+    .models { color: var(--ink-3); font: 12px var(--font-mono); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     td.total { position: relative; }
-    .bar { position: absolute; right: 8px; bottom: 4px; height: 2px; background: var(--accent); opacity: .4; }
+    .bar { position: absolute; right: 10px; bottom: 4px; height: 2px; background: var(--accent); opacity: .45; border-radius: 1px; }
     td.over { color: var(--danger); }
-    tfoot td { padding: 12px 8px 0; border-top: 1px solid var(--line); font: 600 12px var(--font-mono); color: var(--muted); }
-    .empty { padding: 40px 0; text-align: center; color: var(--muted); }
-    .error-row { padding: 40px 0; text-align: center; color: var(--danger); }
-    footer.note { margin-top: 18px; font-size: 11px; color: var(--muted); }
-    @media (max-width: 640px) { .wrap { padding: 16px 12px; } .summary { grid-template-columns: 1fr 1fr; } }
+    td.over .bar { background: var(--danger); opacity: .8; }
+    .error-row { padding: 48px 0; text-align: center; color: var(--danger); }
+    @media (max-width: 640px) { main > .table-shell { padding: 10px 14px; } }
   </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23ca8a04%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-family%3D%27Arial%2Csans-serif%27%20font-size%3D%2736%27%20font-weight%3D%27700%27%20fill%3D%27%23fff%27%20text-anchor%3D%27middle%27%3ET%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 <main class="wrap">
-  <nav class="tabs" aria-label="Telas"><a href="/">Limites</a><a href="/diario" aria-current="page">Diário</a><a href="/modelos">Modelos</a></nav>
+  <nav class="tabs" aria-label="Telas"><a href="/">Limites</a><a href="/diario" aria-current="page">Diário</a><a href="/modelos">Modelos</a><a href="/ranking">Ranking</a></nav>
   <header>
     <div>
       <h1>Consumo diário</h1>

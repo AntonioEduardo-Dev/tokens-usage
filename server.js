@@ -10,6 +10,7 @@ const page = (file) => (req, res) => res.sendFile(file, { root: __dirname });
 app.get('/', page('opencode.html'));
 app.get('/diario', page('index.html'));
 app.get('/modelos', page('report.html'));
+app.get('/theme.css', page('theme.css'));
 app.get('/opencode', (req, res) => res.redirect(301, '/'));
 app.get('/report.html', (req, res) => res.redirect(301, '/modelos'));
 
